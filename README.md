@@ -63,11 +63,7 @@ environment  = "dev"
 
 ### 3. Deploy Infrastructure
 
-```bash
-terraform init
-terraform plan
-terraform apply
-```
+The live environment already exists and its state is missing: follow [state-rebuild/README.md](state-rebuild/README.md) first.
 
 ### 4. Get Deployment Info
 
@@ -143,21 +139,13 @@ After changing a key in SSM, apply again. The state then contains the keys in re
 
 4. **Create CNAME records** in your DNS provider using the output values.
 
-## 🔄 CI/CD Integration
+## 🔄 CI/CD
 
-### Environment Variables for CI/CD:
-```bash
-# Terraform Cloud/GitHub Actions
-TF_VAR_database_uri="mongodb+srv://..."
-TF_VAR_jwt_secret="your-jwt-secret"
-TF_VAR_ecr_image_tag="v1.2.3"
-```
+- **Pull requests**: format and validation. A plan runs only once remote state exists.
+- **Push to `main`**: changes nothing in AWS.
+- **Apply**: started by hand (workflow "Terraform CD"). It stops without remote state, and if anything would be deleted or replaced.
 
-### Deployment Pipeline:
-1. **Build & Push**: Docker image to ECR
-2. **Update Tag**: Set `ecr_image_tag` variable
-3. **Deploy**: `terraform apply`
-4. **Verify**: Check health endpoint
+**The Terraform state is missing (2026-12-23). Do not run `terraform apply` before following [state-rebuild/README.md](state-rebuild/README.md).**
 
 ## 🛠️ Troubleshooting
 

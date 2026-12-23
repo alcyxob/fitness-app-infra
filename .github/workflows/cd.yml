@@ -1,35 +1,71 @@
 name: Terraform CD
 
+# Manual only. A push or merge to main changes nothing in AWS.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "apply" to change the live environment
+        required: true
 
 permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
 jobs:
   apply:
     name: Terraform Apply
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: environments/dev
+    env:
+      # Stored values are never overwritten. Left empty, creating a parameter fails.
+      TF_VAR_database_uri: ""
+      TF_VAR_jwt_secret: ""
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Stop without remote state
+        run: ../../scripts/check-remote-state.sh backend
+
+      - name: Stop without confirmation or role
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          ROLE: ${{ vars.TF_APPLY_ROLE_ARN }}
+        run: |
+          [ "$CONFIRM" = "apply" ] || { echo '::error::Not confirmed. Type "apply" to continue.'; exit 1; }
+          [ -n "$ROLE" ] || { echo '::error::Repository variable TF_APPLY_ROLE_ARN is not set. See state-rebuild/README.md.'; exit 1; }
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::938835673448:role/github-actions-role
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
           aws-region: eu-west-1
 
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.9.0"
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -input=false
+
+      - name: Stop if the state does not match the live environment
+        run: ../../scripts/check-remote-state.sh contents
+
+      - name: Terraform Plan
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Stop if anything would be deleted or replaced
+        run: |
+          deletions=$(terraform show -json tfplan | jq -r '.resource_changes[]? | select(.change.actions | index("delete")) | .address')
+          [ -z "$deletions" ] || { echo "::error::The plan deletes or replaces: ${deletions//$'\n'/, }. Apply this by hand after review."; exit 1; }
 
       - name: Terraform Apply
-        run: terraform apply -auto-approve
+        run: terraform apply -input=false tfplan

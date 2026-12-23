@@ -1,14 +1,8 @@
 terraform {
-  required_version = ">= 1.3"
+  required_version = ">= 1.11" # S3 state locking without DynamoDB
 
-  # Uncomment after running: cd backend-bootstrap && terraform apply
-  # backend "s3" {
-  #   bucket         = "fitness-app-terraform-state"
-  #   key            = "dev/terraform.tfstate"
-  #   region         = "eu-west-1"
-  #   dynamodb_table = "fitness-app-terraform-lock"
-  #   encrypt        = true
-  # }
+  # State is not saved anywhere yet. Do not apply. The S3 backend is prepared in
+  # state-rebuild/backend.tf; follow state-rebuild/README.md to switch it on.
 
   required_providers {
     aws = {
