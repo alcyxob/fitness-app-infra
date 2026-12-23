@@ -92,3 +92,30 @@ resource "aws_iam_role_policy_attachment" "lambda_ssm_attachment" {
   role       = aws_iam_role.lambda_execution_role.name
   policy_arn = aws_iam_policy.app_ssm_parameter_policy.arn
 }
+
+# KMS access for the encrypted video bucket (off by default).
+# Signed links act with this role's permissions, and the bucket encrypts with a
+# customer key, so S3 permissions alone are not enough.
+resource "aws_iam_policy" "app_video_kms_policy" {
+  count       = var.enable_video_kms_access ? 1 : 0
+  name        = "${var.app_name}-video-kms-policy-${var.environment}"
+  description = "Allow the API to use the video bucket's KMS key, through S3 only"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = ["kms:Decrypt", "kms:GenerateDataKey"]
+      Resource  = aws_kms_key.s3_encryption.arn
+      Condition = { StringEquals = { "kms:ViaService" = "s3.${var.s3_region}.amazonaws.com" } }
+    }]
+  })
+
+  tags = { Name = "${var.app_name}-video-kms-policy-${var.environment}" }
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_video_kms_attachment" {
+  count      = var.enable_video_kms_access ? 1 : 0
+  role       = aws_iam_role.lambda_execution_role.name
+  policy_arn = aws_iam_policy.app_video_kms_policy[0].arn
+}

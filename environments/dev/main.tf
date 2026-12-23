@@ -142,10 +142,14 @@ resource "aws_s3_bucket_lifecycle_configuration" "video_uploads_bucket_lifecycle
       storage_class = "STANDARD_IA"
     }
 
-    # Move to Glacier after 90 days
-    transition {
-      days          = 90
-      storage_class = "GLACIER"
+    # Archive after 90 days. The app plays files directly, which GLACIER does not
+    # allow: see video_archive_storage_class.
+    dynamic "transition" {
+      for_each = var.video_archive_storage_class != "" ? [var.video_archive_storage_class] : []
+      content {
+        days          = 90
+        storage_class = transition.value
+      }
     }
 
     # Delete old versions after 30 days

@@ -92,23 +92,25 @@ app_runner_memory = "2 GB"    # 0.5-12 GB
 
 ### S3 Lifecycle Management
 - **Standard → IA**: 30 days
-- **IA → Glacier**: 90 days  
+- **IA → Glacier**: 90 days (not playable in the app; see `video_archive_storage_class`)
 - **Version Cleanup**: 30 days
 
 ## 🔐 IAM Roles Created
 
-### 1. App Runner Access Role
-- **Purpose**: ECR image pulling
-- **Principal**: `build.apprunner.amazonaws.com`
-- **Permissions**: ECR read access
+### Lambda execution role (`fitness-app-lambda-role-dev`)
+- **Always**: CloudWatch Logs write, video bucket read/write/delete, SSM parameters under `/fitness-app/dev/` read
+- **With `ses_domain`**: `ses:SendEmail` from `no-reply@<domain>` only
+- **With `enable_video_kms_access`**: use of the video bucket's KMS key, through S3 only
 
-### 2. App Runner Instance Role  
-- **Purpose**: Runtime application permissions
-- **Principal**: `tasks.apprunner.amazonaws.com`
-- **Permissions**: 
-  - S3 bucket access (read/write/delete)
-  - CloudWatch Logs write
-  - SSM Parameter Store read
+## 📮 Account features (off by default)
+
+See `terraform.tfvars.example` for all variables. Order:
+1. Deploy the backend that supports the features.
+2. Set `ses_domain`, `ses_route53_zone_id`, `apple_team_id` and the key IDs. This creates the SES identity, DNS records and SSM parameters with placeholders.
+3. Store each Apple key with the AWS CLI: `aws ssm put-parameter --overwrite --name /fitness-app/dev/apns-private-key --value file://<key>.p8`
+4. Once SES shows the domain as verified, set `mail_provider`, `push_provider` and `enable_account_deletion_task`, then apply again. This also copies the stored keys to the Lambda.
+
+After changing a key in SSM, apply again. The state then contains the keys in readable form: keep it encrypted and private.
 
 ## 📊 Monitoring & Logging
 

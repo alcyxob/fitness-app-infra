@@ -135,3 +135,97 @@ variable "jwt_secret" {
   type        = string
   sensitive   = true
 }
+
+# --- Account features (all off by default) ---
+variable "ses_domain" {
+  description = "Domain that sends email through SES, e.g. fitnessapp.jutechnik.com. Empty: no SES resources."
+  type        = string
+  default     = ""
+}
+
+variable "ses_route53_zone_id" {
+  description = "Route 53 zone for the DKIM, SPF and DMARC records. Empty: add the records by hand (output ses_dkim_tokens)."
+  type        = string
+  default     = ""
+}
+
+variable "mail_provider" {
+  description = "MAIL_PROVIDER of the backend: empty (no email) or 'ses'. Needs ses_domain."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "ses"], var.mail_provider)
+    error_message = "mail_provider must be empty or 'ses'."
+  }
+}
+
+variable "push_provider" {
+  description = "PUSH_PROVIDER of the backend: empty (no push) or 'apns'. Needs apple_team_id and apns_key_id."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "apns"], var.push_provider)
+    error_message = "push_provider must be empty or 'apns'."
+  }
+}
+
+variable "apple_team_id" {
+  description = "Apple Developer team ID. Needed for push and for revoking Sign in with Apple."
+  type        = string
+  default     = ""
+}
+
+variable "apns_key_id" {
+  description = "ID of the APNs key for Production. Creates the SSM parameter apns-private-key."
+  type        = string
+  default     = ""
+}
+
+variable "apns_sandbox_key_id" {
+  description = "ID of the APNs key for Sandbox (development builds only). Creates the SSM parameter apns-sandbox-private-key."
+  type        = string
+  default     = ""
+}
+
+variable "apple_signin_key_id" {
+  description = "ID of the Sign in with Apple key, used to revoke access. Creates the SSM parameter apple-signin-private-key."
+  type        = string
+  default     = ""
+}
+
+variable "trainer_deletion_client_plans" {
+  description = "What happens to clients' plans when their trainer deletes the account: empty (backend default, keep), 'keep' or 'delete'."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = contains(["", "keep", "delete"], var.trainer_deletion_client_plans)
+    error_message = "trainer_deletion_client_plans must be empty, 'keep' or 'delete'."
+  }
+}
+
+variable "enable_account_deletion_task" {
+  description = "Start the API Lambda hourly to finish account deletions. Enable after the backend supports it."
+  type        = bool
+  default     = false
+}
+
+# --- Video bucket fixes (defaults keep today's behaviour) ---
+variable "enable_video_kms_access" {
+  description = "Let the Lambda role use the video bucket's KMS key. Without it, uploads and downloads through signed links are refused."
+  type        = bool
+  default     = false
+}
+
+variable "video_archive_storage_class" {
+  description = "Storage class after 90 days: 'GLACIER' (files cannot be played until restored), 'GLACIER_IR' (playable at once) or empty (stay in STANDARD_IA)."
+  type        = string
+  default     = "GLACIER"
+
+  validation {
+    condition     = contains(["", "GLACIER", "GLACIER_IR"], var.video_archive_storage_class)
+    error_message = "video_archive_storage_class must be empty, 'GLACIER' or 'GLACIER_IR'."
+  }
+}

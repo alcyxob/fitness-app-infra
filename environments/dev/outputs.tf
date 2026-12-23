@@ -45,3 +45,8 @@ output "deployment_info" {
     log_group      = aws_cloudwatch_log_group.lambda_logs.name
   }
 }
+
+output "ses_dkim_tokens" {
+  description = "DKIM tokens. For each: CNAME <token>._domainkey.<domain> to <token>.dkim.amazonses.com. Empty when SES is off."
+  value       = local.ses_enabled ? aws_sesv2_email_identity.mail[0].dkim_signing_attributes[0].tokens : []
+}
