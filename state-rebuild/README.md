@@ -36,9 +36,9 @@ terraform state list                # must be empty
 ## 3. Plan (reads only)
 ```bash
 terraform plan -out=tfplan
-terraform show -json tfplan | jq -r '.resource_changes[] | select(.change.actions | index("delete")) | .address'
+../../scripts/check-plan.sh tfplan
 ```
-The second command must print nothing. `tfplan` contains secrets: do not share it, and delete it afterwards. Look at the plan on your own screen only: an import can print current values, including the Lambda settings.
+The second command must end with "Plan check passed". It also stops if a Lambda variable that was set by hand (for example `STRIPE_*`) would be removed: add that variable to Terraform first. `tfplan` contains secrets: do not share it, and delete it afterwards. Look at the plan on your own screen only: an import can print current values, including the Lambda settings.
 
 **Correct result: 33 to import, 2 to add, 0 to destroy, 0 to replace.** The trial on 2026-12-23 showed these changes, all in place:
 
@@ -48,9 +48,8 @@ The second command must print nothing. `tfplan` contains secrets: do not share i
 | `lambda_errors`, `lambda_duration` alarms | new thresholds from the code |
 | API and video bucket CORS | `*` becomes `https://dev-api.fitnessapp.jutechnik.com`. The iPhone app is not affected. To keep `*`, set `cors_allowed_origins` |
 | Log group, ECR repository, video bucket, SNS topic, both alarms | tags; `force_destroy = false` on the bucket |
-| Lambda | `JWT_EXPIRATION` becomes `60m`. **The live value is longer**, so people would be signed out sooner. Decide first; to keep it, set `jwt_expiration` in `dev.auto.tfvars` to the live value |
 
-With `alert_email` set, an email subscription and a budget alert are added too. The trial left out the two SSM parameters and the Lambda settings, so check those with care; the plain Lambda settings were compared separately. The SSM parameters may change tags, never their value. On the Lambda, no setting may disappear, and only `JWT_EXPIRATION` may change.
+With `alert_email` set, an email subscription and a budget alert are added too. The trial left out the two SSM parameters and the Lambda settings, so check those with care; the plain Lambda settings were compared separately. The SSM parameters may change tags, never their value. On the Lambda, no setting may disappear or change: `jwt_expiration` in `dev.auto.tfvars` keeps the live session length.
 
 **Stop** if the plan replaces or deletes anything, creates a KMS key, bucket, role, API, Lambda or SSM parameter, or changes `image_uri` or the bucket's encryption key.
 

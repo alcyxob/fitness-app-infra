@@ -143,7 +143,7 @@ After changing a key in SSM, apply again. The state then contains the keys in re
 
 - **Pull requests**: format and validation. A plan runs only once remote state exists.
 - **Push to `main`**: changes nothing in AWS.
-- **Apply**: started by hand (workflow "Terraform CD"). It stops without remote state, and if anything would be deleted or replaced.
+- **Apply**: started by hand (workflow "Terraform CD"). It stops without remote state, and if anything would be deleted or replaced, or a Lambda variable removed. Logs show actions and addresses, never values.
 
 **The Terraform state is missing (2026-12-23). Do not run `terraform apply` before following [state-rebuild/README.md](state-rebuild/README.md).**
 

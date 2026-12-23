@@ -60,11 +60,13 @@ jobs:
         if: steps.state.outputs.ready == 'true'
         run: terraform init -input=false
         working-directory: environments/dev
+      # The repository is public: never print the plan or upload the plan file.
       - name: Terraform Plan
         if: steps.state.outputs.ready == 'true'
         run: |
           ../../scripts/check-remote-state.sh contents
-          terraform plan -input=false -lock=false -no-color
+          terraform plan -input=false -lock=false -no-color -out=tfplan > /dev/null
+          ../../scripts/check-plan.sh tfplan
         working-directory: environments/dev
         env:
           TF_VAR_database_uri: ""

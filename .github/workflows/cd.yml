@@ -59,13 +59,12 @@ jobs:
       - name: Stop if the state does not match the live environment
         run: ../../scripts/check-remote-state.sh contents
 
+      # The repository is public: never print the plan or upload the plan file.
       - name: Terraform Plan
-        run: terraform plan -input=false -no-color -out=tfplan
+        run: terraform plan -input=false -no-color -out=tfplan > /dev/null
 
-      - name: Stop if anything would be deleted or replaced
-        run: |
-          deletions=$(terraform show -json tfplan | jq -r '.resource_changes[]? | select(.change.actions | index("delete")) | .address')
-          [ -z "$deletions" ] || { echo "::error::The plan deletes or replaces: ${deletions//$'\n'/, }. Apply this by hand after review."; exit 1; }
+      - name: List the changes, stop on deletions or removed Lambda variables
+        run: ../../scripts/check-plan.sh tfplan
 
       - name: Terraform Apply
         run: terraform apply -input=false tfplan
