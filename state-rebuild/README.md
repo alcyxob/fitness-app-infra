@@ -1,5 +1,7 @@
 # Rebuilding the Terraform state
 
+**Done on 2026-12-24: steps 1 to 4.** 33 imported, 2 added, 0 destroyed; the next plan showed no changes. Steps 5 and 6 are open. The rest is kept as a record and for another rebuild. In step 3 the check stops at first, because the Lambda settings are only known after the SSM tags change: apply the two `aws_ssm_parameter` resources with `-target`, then plan and check again.
+
 The `dev` environment is live, but its Terraform state is lost. This puts the existing resources into a new state in S3. **OWNER** marks steps that need the owner's yes. Nothing in this folder is active until it is copied.
 
 Use Terraform 1.17.3, as in the workflows (at least 1.11), and:

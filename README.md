@@ -63,7 +63,7 @@ environment  = "dev"
 
 ### 3. Deploy Infrastructure
 
-The live environment already exists and its state is missing: follow [state-rebuild/README.md](state-rebuild/README.md) first.
+The live environment is managed with the state in S3 (rebuilt on 2026-12-24, see [state-rebuild/README.md](state-rebuild/README.md)).
 
 ### 4. Get Deployment Info
 
@@ -145,7 +145,7 @@ After changing a key in SSM, apply again. The state then contains the keys in re
 - **Push to `main`**: changes nothing in AWS.
 - **Apply**: started by hand (workflow "Terraform CD"). It stops without remote state, and if anything would be deleted or replaced, or a Lambda variable removed. Logs show actions and addresses, never values.
 
-**The Terraform state is missing (2026-12-23). Do not run `terraform apply` before following [state-rebuild/README.md](state-rebuild/README.md).**
+**The Terraform state is in S3 since 2026-12-24.** Apply from a laptop until the workflow roles exist, see step 6 in [state-rebuild/README.md](state-rebuild/README.md).
 
 ## 🛠️ Troubleshooting
 
