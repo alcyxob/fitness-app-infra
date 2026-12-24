@@ -148,7 +148,7 @@ import {
   id = "n0vtstg88d/4xnur62"
 }
 
-# --- Monitoring, budget, WAF. The api_5xx and lambda_throttles alarms do not exist yet. ---
+# --- Monitoring and budget. The api_5xx and lambda_throttles alarms do not exist yet. ---
 import {
   to = aws_sns_topic.app_alerts
   id = "arn:aws:sns:eu-west-1:938835673448:fitness-app-alerts-dev"
@@ -167,9 +167,4 @@ import {
 import {
   to = aws_budgets_budget.monthly
   id = "938835673448:fitness-app-monthly-budget-dev"
-}
-
-import {
-  to = aws_wafv2_web_acl.app_waf
-  id = "a724b0c6-94c5-4470-b510-9978d9d5afcc/fitness-app-waf-dev/REGIONAL"
 }
